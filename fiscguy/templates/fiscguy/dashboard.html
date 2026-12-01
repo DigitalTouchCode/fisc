@@ -1,23 +1,82 @@
 {% extends "fiscguy/base.html" %}
 {% block title %}Devices{% endblock %}
+{% block section %}devices{% endblock %}
 {% block content %}
-<h1>Fiscal devices</h1>
+<div class="page-head">
+  <div>
+    <h1>Devices</h1>
+    <p class="sub">Fiscal devices registered with ZIMRA</p>
+  </div>
+  {% if can_manage %}
+  <div class="tools"><a class="btn" href="{% url 'fiscguy_web:register' %}"><svg class="i"><use href="#i-plus"/></svg>Register device</a></div>
+  {% endif %}
+</div>
+
 {% if devices %}
-<table>
-  <thead><tr><th>Device</th><th>Organisation</th><th>Environment</th><th>Certificate expires</th><th>Fiscal day</th></tr></thead>
-  <tbody>
-  {% for row in devices %}
-    <tr>
-      <td><a href="{% url 'fiscguy_web:device' row.device.pk %}">{{ row.device.device_id }}</a></td>
-      <td>{{ row.device.org_name }}</td>
-      <td>{% if row.device.production %}Production{% else %}Test{% endif %}</td>
-      <td>{% if row.certificate %}{{ row.certificate.valid_till|slice:":10" }}{% else %}No certificate{% endif %}</td>
-      <td>{% if row.day %}#{{ row.day.day_no }} &middot; {{ row.day.get_close_state_display }}{% else %}None yet{% endif %}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="stats">
+  <div class="stat"><p class="label">Devices</p><p class="value">{{ stats.total }}</p></div>
+  <div class="stat"><p class="label">Production</p><p class="value">{{ stats.production }}</p><p class="hint">{{ stats.test }} on test</p></div>
+  <div class="stat"><p class="label">Fiscal days open</p><p class="value">{{ stats.open_days }}</p></div>
+  <div class="stat{% if stats.expired %} is-bad{% elif stats.expiring %} is-warn{% endif %}">
+    <p class="label">Certificates to renew</p>
+    <p class="value">{{ stats.expiring }}</p>
+    <p class="hint">{% if stats.expired %}{{ stats.expired }} expired{% else %}expiring within 30 days{% endif %}</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <label class="search">
+    <svg class="i"><use href="#i-search"/></svg>
+    <input id="device-search" type="search" placeholder="Search by device ID or business" autocomplete="off" aria-label="Search devices">
+  </label>
+  <div class="filters" role="group" aria-label="Filter devices">
+    <button type="button" class="filter is-active" data-filter="all">All</button>
+    <button type="button" class="filter" data-filter="open">Day open</button>
+    <button type="button" class="filter" data-filter="attention">Needs attention</button>
+  </div>
+</div>
+
+<div class="device-grid" id="device-grid">
+{% for row in devices %}
+  <a class="device-card" href="{% url 'fiscguy_web:device' row.device.pk %}" data-search="{{ row.device.device_id|lower }} {{ row.device.org_name|lower }}" data-open="{% if row.day and row.day.close_state == 'open' %}1{% else %}0{% endif %}" data-attention="{% if row.attention %}1{% else %}0{% endif %}">
+    <div class="top">
+      {% if row.device.production %}<span class="chip chip-warn">Production</span>{% else %}<span class="chip chip-blue">Test</span>{% endif %}
+      {% if row.day %}
+        {% if row.day.close_state == "open" %}<span class="chip chip-ok"><span class="dot"></span>Day open</span>
+        {% elif row.day.close_state == "close_pending" %}<span class="chip chip-warn"><span class="dot"></span>Closing</span>
+        {% elif row.day.close_state == "close_failed" %}<span class="chip chip-bad"><span class="dot"></span>Close failed</span>
+        {% else %}<span class="chip">Day closed</span>{% endif %}
+      {% else %}<span class="chip">No day yet</span>{% endif %}
+    </div>
+    <div>
+      <p class="id">{{ row.device.device_id }}</p>
+      <p class="org">{{ row.device.org_name }}</p>
+    </div>
+    <div class="day">
+      <span class="label">Fiscal day</span>
+      <span class="no">{% if row.day %}#{{ row.day.day_no }}{% else %}-{% endif %}</span>
+      <svg class="i go"><use href="#i-next"/></svg>
+    </div>
+    <div>
+      {% if row.expiry %}
+        <div class="cert-row"><span>Certificate</span><span class="expiry-{{ row.expiry.tone }}">{% if row.expiry.days < 0 %}Expired{% else %}{{ row.expiry.days }} day{{ row.expiry.days|pluralize }} left{% endif %}</span></div>
+        <progress class="meter meter-{{ row.expiry.tone }}" value="{{ row.expiry.pct }}" max="100"></progress>
+      {% else %}
+        <div class="cert-row"><span>Certificate</span><span class="expiry-bad">None stored</span></div>
+        <progress class="meter meter-bad" value="0" max="100"></progress>
+      {% endif %}
+    </div>
+  </a>
+{% endfor %}
+</div>
+<p class="no-match" id="no-match" hidden>No devices match your search.</p>
+
 {% else %}
-<p>No devices registered yet. <a href="{% url 'fiscguy_web:register' %}">Register one</a>.</p>
+<div class="card empty">
+  <div class="glyph"><svg class="i"><use href="#i-cpu"/></svg></div>
+  <h2>No devices yet</h2>
+  <p>Register your first fiscal device to start opening fiscal days and issuing receipts.</p>
+  <a class="btn" href="{% url 'fiscguy_web:register' %}"><svg class="i"><use href="#i-plus"/></svg>Register device</a>
+</div>
 {% endif %}
 {% endblock %}

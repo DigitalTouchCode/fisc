@@ -1,11 +1,36 @@
 {% if form.non_field_errors %}
-  <ul class="errors">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+  <ul class="form-errors">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
 {% endif %}
+<div class="fields">
 {% for field in form %}
-  <div class="field">
+  {% if field.name == "confirm_text" %}
+  {% elif field.widget_type == "checkbox" %}
+  <div class="field field--checkbox field--wide{% if field.errors %} has-error{% endif %}">
+    {{ field }}
+    <div>
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+      {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="field{% if 'textarea' in field.widget_type or 'file' in field.widget_type or field.name == 'org_name' %} field--wide{% endif %}{% if field.errors %} has-error{% endif %}">
     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
     {{ field }}
-    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+    {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
     {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
   </div>
+  {% endif %}
 {% endfor %}
+{% for field in form %}{% if field.name == "confirm_text" %}
+  <details class="field field--wide reset-box"{% if field.errors %} open{% endif %}>
+    <summary>Switching an existing device between test and production?</summary>
+    <div class="field{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+      {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+  </details>
+{% endif %}{% endfor %}
+</div>

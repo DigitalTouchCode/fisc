@@ -1,11 +1,32 @@
 {% extends "fiscguy/base.html" %}
 {% block title %}Register device{% endblock %}
+{% block section %}register{% endblock %}
 {% block content %}
-<h1>Register a device</h1>
-<p>Registers the device with ZIMRA using its activation key. Have the certificate already? <a href="{% url 'fiscguy_web:register-manual' %}">Upload it instead</a>.</p>
-<form method="post" class="card" autocomplete="off">
-  {% csrf_token %}
-  {% include "fiscguy/_form.html" %}
-  <button>Register</button>
-</form>
+<div class="page-head">
+  <div>
+    <h1>Register a device</h1>
+    <p class="sub">Add a fiscal device so it can open days and issue receipts</p>
+  </div>
+</div>
+
+{% include "fiscguy/_register_tabs.html" with active="key" %}
+
+<div class="grid grid-aside">
+  <form method="post" class="card" autocomplete="off">
+    {% csrf_token %}
+    {% include "fiscguy/_form.html" %}
+    <div class="form-foot">
+      <button class="btn"><svg class="i"><use href="#i-key"/></svg>Register device</button>
+    </div>
+  </form>
+
+  <aside class="card tips">
+    <h2>Before you start</h2>
+    <ul class="tips">
+      <li><svg class="i"><use href="#i-check"/></svg><span>Have the device ID, serial number and activation key from ZIMRA.</span></li>
+      <li><svg class="i"><use href="#i-check"/></svg><span>FiscGuy registers the device with ZIMRA and stores its certificate for you.</span></li>
+      <li><svg class="i"><use href="#i-check"/></svg><span>Already have a certificate? Use the Upload certificate tab instead.</span></li>
+    </ul>
+  </aside>
+</div>
 {% endblock %}

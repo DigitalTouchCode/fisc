@@ -1,12 +1,32 @@
 {% extends "fiscguy/base.html" %}
 {% block title %}Upload certificate{% endblock %}
+{% block section %}register{% endblock %}
 {% block content %}
-<h1>Register with a certificate</h1>
-<p>Upload the certificate and private key issued for this device. They are checked, encrypted and stored; the key is never shown again. Passphrase-protected keys are not supported.</p>
-<form method="post" enctype="multipart/form-data" class="card" autocomplete="off">
-  {% csrf_token %}
-  {% include "fiscguy/_form.html" %}
-  <button>Save device</button>
-</form>
-<p><a href="{% url 'fiscguy_web:register' %}">Register with an activation key instead</a></p>
+<div class="page-head">
+  <div>
+    <h1>Register with a certificate</h1>
+    <p class="sub">Add a device using the certificate and key ZIMRA already issued</p>
+  </div>
+</div>
+
+{% include "fiscguy/_register_tabs.html" with active="cert" %}
+
+<div class="grid grid-aside">
+  <form method="post" enctype="multipart/form-data" class="card" autocomplete="off">
+    {% csrf_token %}
+    {% include "fiscguy/_form.html" %}
+    <div class="form-foot">
+      <button class="btn"><svg class="i"><use href="#i-upload"/></svg>Save device</button>
+    </div>
+  </form>
+
+  <aside class="card tips">
+    <h2>How your key is handled</h2>
+    <ul class="tips">
+      <li><svg class="i"><use href="#i-lock"/></svg><span>The certificate and private key are checked, encrypted and stored.</span></li>
+      <li><svg class="i"><use href="#i-lock"/></svg><span>The key is never shown again, so keep your own copy safe.</span></li>
+      <li><svg class="i"><use href="#i-alert"/></svg><span>Keys protected by a passphrase are not supported. Remove the passphrase first.</span></li>
+    </ul>
+  </aside>
+</div>
 {% endblock %}

@@ -1,55 +1,132 @@
 {% extends "fiscguy/base.html" %}
 {% block title %}Device {{ device.device_id }}{% endblock %}
+{% block section %}devices{% endblock %}
 {% block content %}
-<h1>Device {{ device.device_id }} <span class="pill {% if device.production %}prod{% else %}test{% endif %}">{% if device.production %}Production{% else %}Test{% endif %}</span></h1>
-<p>
-  {{ device.org_name }} &middot;
-  <span id="ping" class="pill" data-ping-url="{% url 'fiscguy_web:ping' device.pk %}">checking connection</span>
-</p>
+<a class="crumb" href="{% url 'fiscguy_web:dashboard' %}"><svg class="i"><use href="#i-back"/></svg>Devices</a>
 
-<section class="card">
-  <h2>Fiscal day</h2>
-  <p id="day-state"
-     {% if poll_status %}data-poll-url="{% url 'fiscguy_web:status' device.pk %}"{% endif %}>
-    {% if day %}Day #{{ day.day_no }} &middot; <strong>{{ day.get_close_state_display }}</strong>{% else %}No fiscal day yet.{% endif %}
-  </p>
+<div class="page-head">
+  <div>
+    <h1>
+      <span class="mono">{{ device.device_id }}</span><button type="button" class="copy" data-copy="{{ device.device_id }}" aria-label="Copy device ID"><svg class="i"><use href="#i-copy"/></svg></button>
+      {% if device.production %}<span class="chip chip-warn">Production</span>{% else %}<span class="chip chip-blue">Test</span>{% endif %}
+    </h1>
+    <p class="sub">
+      <span>{{ device.org_name }}</span>
+      <span id="ping" class="chip" data-ping-url="{% url 'fiscguy_web:ping' device.pk %}"><span class="dot"></span><span data-ping-label>Checking connection</span></span>
+    </p>
+  </div>
+  <div class="tools">
+    <a class="btn btn-quiet" href="{% url 'fiscguy_web:receipts' device.pk %}"><svg class="i"><use href="#i-receipt"/></svg>Receipts</a>
+  </div>
+</div>
+
+<section class="dayband{% if day.close_state == 'open' %} is-open{% elif day.close_state == 'close_pending' %} is-warn{% elif day.close_state == 'close_failed' %} is-bad{% endif %}" aria-label="Fiscal day">
+  <div class="state">
+    {% if day %}
+      {% if day.close_state == "open" %}<span class="pulse pulse-ok"></span>
+      {% elif day.close_state == "close_pending" %}<span class="pulse pulse-warn"></span>
+      {% elif day.close_state == "close_failed" %}<span class="pulse pulse-bad"></span>
+      {% else %}<span class="pulse"></span>{% endif %}
+    {% else %}<span class="pulse"></span>{% endif %}
+    <div id="day-state" {% if poll_status %}data-poll-url="{% url 'fiscguy_web:status' device.pk %}"{% endif %}>
+      <p class="day-label">Fiscal day</p>
+      {% if day %}
+        <div class="headline">
+          <span class="day-no">#{{ day.day_no }}</span>
+          {% if day.close_state == "open" %}<span class="chip chip-ok">Open</span>
+          {% elif day.close_state == "close_pending" %}<span class="chip chip-warn">Closing</span>
+          {% elif day.close_state == "close_failed" %}<span class="chip chip-bad">Close failed</span>
+          {% else %}<span class="chip">Closed</span>{% endif %}
+        </div>
+        {% if day.close_state == "open" %}<p class="note">Receipts can be issued. Close the day when trading ends.</p>
+        {% elif day.close_state == "close_pending" %}<p class="note">Waiting for ZIMRA to confirm. This page updates by itself.</p>
+        {% elif day.close_state == "close_failed" %}<p class="note is-bad">ZIMRA did not accept the close. Close the day again; a new day can't be opened until it closes.</p>
+        {% else %}<p class="note">Open a new day before issuing receipts.</p>{% endif %}
+      {% else %}
+        <div class="headline"><span class="day-no">None yet</span></div>
+        <p class="note">Open the first fiscal day to start issuing receipts.</p>
+      {% endif %}
+    </div>
+  </div>
+
   {% if can_close %}
   <div class="actions">
-    <form method="post" action="{% url 'fiscguy_web:open-day' device.pk %}">{% csrf_token %}<button>Open day</button></form>
-    <form method="post" action="{% url 'fiscguy_web:close-day' device.pk %}" data-confirm="Close the fiscal day now? Receipts can't be issued until a new day is opened.">{% csrf_token %}<button class="danger">Close day</button></form>
+    {% if not day or day.close_state == "closed" %}
+    <form method="post" action="{% url 'fiscguy_web:open-day' device.pk %}">{% csrf_token %}<button class="btn btn-go"><svg class="i"><use href="#i-sunrise"/></svg>Open day</button></form>
+    {% endif %}
+    {% if day and day.close_state == "open" or day and day.close_state == "close_failed" %}
+    <form method="post" action="{% url 'fiscguy_web:close-day' device.pk %}" data-confirm-tone="danger" data-confirm-title="Close the fiscal day?" data-confirm-label="Close day" data-confirm="Receipts can't be issued until you open a new day.">{% csrf_token %}<button class="btn btn-danger"><svg class="i"><use href="#i-sunset"/></svg>{% if day.close_state == "close_failed" %}Retry close{% else %}Close day{% endif %}</button></form>
+    {% endif %}
   </div>
   {% endif %}
 </section>
 
-<section class="card">
-  <h2>Certificate</h2>
-  {% if certificate %}
-    <p>{{ certificate.subject_cn }} &middot; expires {{ certificate.valid_till|slice:":10" }}</p>
-  {% else %}
-    <p>No certificate stored.</p>
-  {% endif %}
-  {% if can_manage %}
-  <div class="actions">
-    <form method="post" action="{% url 'fiscguy_web:renew-certificate' device.pk %}" data-confirm="Request a new certificate from ZIMRA?">{% csrf_token %}<button>Renew certificate</button></form>
-    <form method="post" action="{% url 'fiscguy_web:sync-config' device.pk %}">{% csrf_token %}<button>Sync configuration</button></form>
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head">
+      <h2>Certificate</h2>
+      {% if expiry %}
+        {% if expiry.tone == "ok" %}<span class="chip chip-ok"><span class="dot"></span>Valid</span>
+        {% elif expiry.tone == "warn" %}<span class="chip chip-warn"><span class="dot"></span>Expiring soon</span>
+        {% else %}<span class="chip chip-bad"><span class="dot"></span>Expired</span>{% endif %}
+      {% else %}<span class="chip chip-bad"><span class="dot"></span>Missing</span>{% endif %}
+    </div>
+    {% if certificate %}
+    <dl class="kv">
+      <dt>Issued to</dt><dd>{{ certificate.subject_cn }}</dd>
+      <dt>Expires</dt><dd>{% if expiry %}{{ expiry.date|date:"j M Y" }}{% if expiry.days >= 0 %}<span class="muted"> ({{ expiry.days }} day{{ expiry.days|pluralize }} left)</span>{% else %}<span class="muted"> (expired)</span>{% endif %}{% else %}{{ certificate.valid_till|slice:":10" }}{% endif %}</dd>
+    </dl>
+    {% if expiry %}<progress class="meter cert-meter meter-{{ expiry.tone }}" value="{{ expiry.pct }}" max="100" aria-label="Time left on the certificate"></progress>{% endif %}
+    {% else %}
+    <p class="lede">No certificate is stored for this device.</p>
+    {% endif %}
+    {% if can_manage %}
+    <div class="actions card-actions">
+      <form method="post" action="{% url 'fiscguy_web:renew-certificate' device.pk %}" data-confirm-title="Renew the certificate?" data-confirm-label="Renew" data-confirm="This requests a new certificate from ZIMRA and replaces the stored one.">{% csrf_token %}<button class="btn btn-quiet"><svg class="i"><use href="#i-shield"/></svg>Renew certificate</button></form>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Taxpayer</h2></div>
+    {% if configuration %}
+    <dl class="kv">
+      <dt>Name</dt><dd>{{ configuration.tax_payer_name }}</dd>
+      {% if configuration.tin_number %}<dt>TIN</dt><dd class="mono">{{ configuration.tin_number }}</dd>{% endif %}
+      {% if configuration.vat_number %}<dt>VAT number</dt><dd class="mono">{{ configuration.vat_number }}</dd>{% endif %}
+      {% if configuration.device_operating_mode %}<dt>Operating mode</dt><dd>{{ configuration.device_operating_mode }}</dd>{% endif %}
+      <dt>Prices</dt><dd>{% if configuration.tax_inclusive %}Tax inclusive{% else %}Tax exclusive{% endif %}</dd>
+    </dl>
+    {% else %}
+    <p class="lede">No configuration synced yet. Sync it to load the taxpayer details and tax rates from ZIMRA.</p>
+    {% endif %}
+    {% if can_manage %}
+    <div class="actions card-actions">
+      <form method="post" action="{% url 'fiscguy_web:sync-config' device.pk %}">{% csrf_token %}<button class="btn btn-quiet"><svg class="i"><use href="#i-sync"/></svg>Sync configuration</button></form>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+{% if taxes %}
+<section class="card section-gap">
+  <div class="card-head"><h2>Tax rates</h2></div>
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th class="num">Rate</th></tr></thead>
+        <tbody>
+        {% for tax in taxes %}
+          <tr>
+            <td class="mono">{{ tax.tax_id }}</td>
+            <td>{{ tax.name }}{% if tax.is_standard %} <span class="chip chip-blue">Standard</span>{% endif %}</td>
+            <td class="num">{{ tax.percent }}%</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
-  {% endif %}
 </section>
-
-<section class="card">
-  <h2>Taxpayer</h2>
-  {% if configuration %}
-    <p>{{ configuration.tax_payer_name }}</p>
-  {% else %}
-    <p>No configuration synced yet.</p>
-  {% endif %}
-  {% if taxes %}
-    <table>
-      <thead><tr><th>ID</th><th>Name</th><th>Rate</th></tr></thead>
-      <tbody>{% for tax in taxes %}<tr><td>{{ tax.tax_id }}</td><td>{{ tax.name }}{% if tax.is_standard %} <span class="pill">standard</span>{% endif %}</td><td>{{ tax.percent }}%</td></tr>{% endfor %}</tbody>
-    </table>
-  {% endif %}
-</section>
-
-<p><a href="{% url 'fiscguy_web:receipts' device.pk %}">View receipts</a></p>
+{% endif %}
 {% endblock %}

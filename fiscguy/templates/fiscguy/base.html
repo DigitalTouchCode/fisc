@@ -2,28 +2,81 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>{% block title %}Fiscalisation{% endblock %}</title>
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Fiscalisation{% endblock %} - FiscGuy</title>
+  <link rel="icon" type="image/png" href="{% static 'fiscguy/favicon.png' %}">
   <link rel="stylesheet" href="{% static 'fiscguy/fiscguy.css' %}">
+  <script src="{% static 'fiscguy/theme.js' %}"></script>
   <script src="{% static 'fiscguy/fiscguy.js' %}" defer></script>
 </head>
-<body>
-  <header class="bar">
-    <a class="brand" href="{% url 'fiscguy_web:dashboard' %}">Fiscalisation</a>
-    <nav>
-      <a href="{% url 'fiscguy_web:dashboard' %}">Devices</a>
-      <a href="{% url 'fiscguy_web:register' %}">Register device</a>
-      <a href="{% url 'fiscguy_web:audit' %}">Audit log</a>
-    </nav>
-  </header>
-  <main>
-    {% if messages %}
-      <ul class="messages">
-        {% for message in messages %}<li class="msg {{ message.tags }}">{{ message }}</li>{% endfor %}
-      </ul>
-    {% endif %}
-    {% block content %}{% endblock %}
-  </main>
+<body class="section-{% block section %}devices{% endblock %}">
+  {% include "fiscguy/_icons.html" %}
+
+  <div class="shell">
+    <aside class="side">
+      <a class="brand" href="{% url 'fiscguy_web:dashboard' %}" aria-label="FiscGuy home">
+        <img src="{% static 'fiscguy/fiscguy-logo.png' %}" alt="FiscGuy">
+      </a>
+      <nav aria-label="Main">
+        <a class="nav-devices" href="{% url 'fiscguy_web:dashboard' %}"><svg class="i"><use href="#i-cpu"/></svg>Devices</a>
+        <a class="nav-register" href="{% url 'fiscguy_web:register' %}"><svg class="i"><use href="#i-plus"/></svg>Register device</a>
+        <a class="nav-audit" href="{% url 'fiscguy_web:audit' %}"><svg class="i"><use href="#i-list"/></svg>Audit log</a>
+      </nav>
+      <div class="foot">
+        {% if user.is_authenticated %}
+        <div class="account">
+          <span class="avatar">{{ user.get_username|slice:":2"|upper }}</span>
+          <span>{{ user.get_username }}</span>
+        </div>
+        {% endif %}
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch light or dark mode"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button>
+      </div>
+    </aside>
+
+    <div>
+      <header class="topbar">
+        <a class="brand" href="{% url 'fiscguy_web:dashboard' %}" aria-label="FiscGuy home">
+          <img src="{% static 'fiscguy/fiscguy-mark.png' %}" alt="FiscGuy">
+        </a>
+        <div class="end">
+          {% if user.is_authenticated %}<span class="who">{{ user.get_username }}</span>{% endif %}
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch light or dark mode"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button>
+        </div>
+      </header>
+
+      <main class="main">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a class="nav-devices" href="{% url 'fiscguy_web:dashboard' %}"><svg class="i"><use href="#i-cpu"/></svg>Devices</a>
+    <a class="nav-register" href="{% url 'fiscguy_web:register' %}"><svg class="i"><use href="#i-plus"/></svg>Register</a>
+    <a class="nav-audit" href="{% url 'fiscguy_web:audit' %}"><svg class="i"><use href="#i-list"/></svg>Audit log</a>
+  </nav>
+
+  {% if messages %}
+  <ul class="toasts" role="status" aria-live="polite">
+    {% for message in messages %}
+    <li class="msg {{ message.tags }}">
+      <svg class="i"><use href="{% if 'success' in message.tags %}#i-check{% elif 'error' in message.tags or 'warning' in message.tags %}#i-alert{% else %}#i-info{% endif %}"/></svg>
+      <p>{{ message }}</p>
+      <button type="button" aria-label="Dismiss"><svg class="i"><use href="#i-x"/></svg></button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <dialog id="confirm-dialog" class="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title" data-confirm-title>Are you sure?</h2>
+    <p data-confirm-text></p>
+    <div class="actions">
+      <button type="button" class="btn btn-quiet" data-confirm-cancel>Cancel</button>
+      <button type="button" class="btn" data-confirm-ok>Confirm</button>
+    </div>
+  </dialog>
 </body>
 </html>

@@ -1,19 +1,78 @@
 {% extends "fiscguy/base.html" %}
-{% block title %}Receipt {{ receipt.receipt_number }}{% endblock %}
+{% block title %}Receipt {{ receipt.receipt_number|default:"pending" }}{% endblock %}
+{% block section %}devices{% endblock %}
 {% block content %}
-<h1>Receipt {{ receipt.receipt_number|default:"pending" }}</h1>
-<p>{{ receipt.receipt_type }} &middot; {{ receipt.created_at|date:"Y-m-d H:i" }} &middot; fiscal day {{ receipt.fiscal_day_no|default:"-" }} &middot; device {{ receipt.device.device_id }}</p>
-{% if receipt.buyer %}<p>Buyer: {{ receipt.buyer.name }} (TIN {{ receipt.buyer.tin_number }})</p>{% endif %}
-<table>
-  <thead><tr><th>Product</th><th>HS code</th><th>Qty</th><th>Unit price</th><th>Tax</th><th>Total</th></tr></thead>
-  <tbody>
-  {% for line in receipt.lines.all %}
-    <tr><td>{{ line.product }}</td><td>{{ line.hs_code }}</td><td>{{ line.quantity }}</td><td>{{ line.unit_price }}</td><td>{{ line.tax_type.name }}</td><td>{{ line.line_total }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-<p><strong>Total: {{ receipt.total_amount }} {{ receipt.currency }}</strong> ({{ receipt.get_payment_terms_display }})</p>
-{% if receipt.zimra_inv_id %}<p>FDMS receipt ID: {{ receipt.zimra_inv_id }}</p>{% endif %}
-{% if qr %}<img class="qr" src="{{ qr }}" alt="Verification QR code">{% endif %}
-<p><a href="{% url 'fiscguy_web:receipts' receipt.device.pk %}">Back to receipts</a></p>
+<a class="crumb" href="{% url 'fiscguy_web:receipts' receipt.device.pk %}"><svg class="i"><use href="#i-back"/></svg>Receipts</a>
+
+<div class="page-head">
+  <div>
+    <h1>
+      <span class="mono">{{ receipt.receipt_number|default:"Pending" }}</span>
+      {% if receipt.submitted %}<span class="chip chip-ok"><span class="dot"></span>Submitted</span>{% else %}<span class="chip chip-warn"><span class="dot"></span>Not submitted</span>{% endif %}
+    </h1>
+    <p class="sub">
+      <span>{{ receipt.get_receipt_type_display }}</span>
+      <span>{{ receipt.created_at|date:"j M Y, H:i" }}</span>
+    </p>
+  </div>
+</div>
+
+<div class="grid grid-aside">
+  <div>
+    <div class="table-card">
+      <div class="table-wrap">
+        <table class="lines stack">
+          <thead>
+            <tr><th>Item</th><th>HS code</th><th class="num">Qty</th><th class="num">Unit price</th><th>Tax</th><th class="num">Total</th></tr>
+          </thead>
+          <tbody>
+          {% for line in receipt.lines.all %}
+            <tr>
+              <td class="product lead" data-label="Item">{{ line.product }}</td>
+              <td class="mono" data-label="HS code">{{ line.hs_code|default:"-" }}</td>
+              <td class="num" data-label="Qty">{{ line.quantity }}</td>
+              <td class="num" data-label="Unit price">{{ line.unit_price }}</td>
+              <td data-label="Tax">{{ line.tax_type.name }}</td>
+              <td class="num" data-label="Total">{{ line.line_total }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty-row">This receipt has no items.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="totals">
+        <div class="row"><span>Payment</span><span>{{ receipt.get_payment_terms_display }}</span></div>
+        <div class="row grand"><span>Total</span><span>{{ receipt.total_amount }} {{ receipt.currency }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card verify">
+      <div class="card-head"><h2>Verification</h2></div>
+      {% if qr %}
+        <img class="qr" src="{{ qr }}" alt="Verification QR code">
+      {% else %}
+        <p class="no-qr">No QR code for this receipt yet.</p>
+      {% endif %}
+      {% if receipt.code %}<p class="code mono">{{ receipt.code }}</p>{% endif %}
+      <dl class="kv">
+        {% if receipt.zimra_inv_id %}<dt>FDMS receipt ID</dt><dd class="mono">{{ receipt.zimra_inv_id }}</dd>{% endif %}
+        <dt>Fiscal day</dt><dd>{{ receipt.fiscal_day_no|default:"-" }}</dd>
+        <dt>Device</dt><dd><a class="link mono" href="{% url 'fiscguy_web:device' receipt.device.pk %}">{{ receipt.device.device_id }}</a></dd>
+      </dl>
+    </section>
+
+    {% if receipt.buyer %}
+    <section class="card">
+      <div class="card-head"><h2>Buyer</h2></div>
+      <dl class="kv">
+        <dt>Name</dt><dd>{{ receipt.buyer.name }}</dd>
+        <dt>TIN</dt><dd class="mono">{{ receipt.buyer.tin_number }}</dd>
+      </dl>
+    </section>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

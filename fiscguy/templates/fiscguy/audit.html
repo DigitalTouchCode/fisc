@@ -1,20 +1,54 @@
 {% extends "fiscguy/base.html" %}
 {% block title %}Audit log{% endblock %}
+{% block section %}audit{% endblock %}
 {% block content %}
-<h1>Audit log</h1>
-<table>
-  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Device</th><th>Detail</th><th>IP</th></tr></thead>
-  <tbody>
-  {% for entry in page %}
-    <tr><td>{{ entry.created_at|date:"Y-m-d H:i" }}</td><td>{{ entry.actor_name }}</td><td>{{ entry.action }}</td><td>{{ entry.device_ref }}</td><td>{{ entry.detail }}</td><td>{{ entry.ip_address|default:"" }}</td></tr>
-  {% empty %}
-    <tr><td colspan="6">Nothing recorded yet.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-<p class="pager">
-  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
-  Page {{ page.number }} of {{ page.paginator.num_pages }}
-  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
-</p>
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p class="sub">Who changed what on your fiscal devices</p>
+  </div>
+</div>
+
+{% if page.paginator.count %}
+<div class="table-card">
+  <div class="table-wrap">
+    <table class="stack">
+      <thead>
+        <tr><th>When</th><th>Who</th><th>Action</th><th>Device</th><th>Detail</th><th>IP address</th></tr>
+      </thead>
+      <tbody>
+      {% for entry in page %}
+        <tr>
+          <td class="lead" data-label="When">{{ entry.created_at|date:"j M Y, H:i" }}</td>
+          <td data-label="Who">{{ entry.actor_name|default:"-" }}</td>
+          <td data-label="Action">
+            {% if entry.failed %}<span class="chip chip-bad">{{ entry.label }}</span>{% else %}<span class="chip">{{ entry.label }}</span>{% endif %}
+          </td>
+          <td class="mono" data-label="Device">{{ entry.device_ref|default:"-" }}</td>
+          <td data-label="Detail">{{ entry.detail|default:"-" }}</td>
+          <td class="mono" data-label="IP address">{{ entry.ip_address|default:"-" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+<div class="pager">
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <div class="actions">
+    {% if page.has_previous %}<a class="btn btn-quiet btn-sm" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn-quiet btn-sm" href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="card empty">
+  <div class="glyph"><svg class="i"><use href="#i-list"/></svg></div>
+  <h2>Nothing recorded yet</h2>
+  <p>Registering devices, renewing certificates and opening or closing fiscal days are logged here.</p>
+</div>
+{% endif %}
 {% endblock %}

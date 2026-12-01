@@ -1,12 +1,16 @@
 {% extends "fiscguy/base.html" %}
 {% block title %}Confirm your password{% endblock %}
+{% block section %}devices{% endblock %}
 {% block content %}
-<h1>Confirm your password</h1>
-<p>This action changes certificates or devices, so please confirm it's you.</p>
-<form method="post" class="card">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ next }}">
-  {% include "fiscguy/_form.html" %}
-  <button>Continue</button>
-</form>
+<div class="auth">
+  <form method="post" class="card" autocomplete="off">
+    {% csrf_token %}
+    <div class="auth-badge"><svg class="i"><use href="#i-lock"/></svg></div>
+    <h1>Confirm your password</h1>
+    <p class="lede">This action changes certificates or devices, so please confirm it's you.</p>
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "fiscguy/_form.html" %}
+    <button class="btn">Continue</button>
+  </form>
+</div>
 {% endblock %}

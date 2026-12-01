@@ -1,27 +1,58 @@
 {% extends "fiscguy/base.html" %}
 {% block title %}Receipts{% endblock %}
+{% block section %}devices{% endblock %}
 {% block content %}
-<h1>Receipts &middot; device {{ device.device_id }}</h1>
-<table>
-  <thead><tr><th>Number</th><th>Type</th><th>Total</th><th>Submitted</th><th>Date</th></tr></thead>
-  <tbody>
-  {% for receipt in page %}
-    <tr>
-      <td><a href="{% url 'fiscguy_web:receipt' receipt.pk %}">{{ receipt.receipt_number|default:"pending" }}</a></td>
-      <td>{{ receipt.receipt_type }}</td>
-      <td>{{ receipt.total_amount }} {{ receipt.currency }}</td>
-      <td>{% if receipt.submitted %}Yes{% else %}No{% endif %}</td>
-      <td>{{ receipt.created_at|date:"Y-m-d H:i" }}</td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="5">No receipts yet.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-<p class="pager">
-  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
-  Page {{ page.number }} of {{ page.paginator.num_pages }}
-  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
-</p>
-<p><a href="{% url 'fiscguy_web:device' device.pk %}">Back to device</a></p>
+<a class="crumb" href="{% url 'fiscguy_web:device' device.pk %}"><svg class="i"><use href="#i-back"/></svg>Device <span class="mono">{{ device.device_id }}</span></a>
+
+<div class="page-head">
+  <div>
+    <h1>Receipts</h1>
+    <p class="sub">{{ device.org_name }}{% if page.paginator.count %}<span>{{ page.paginator.count }} in total</span>{% endif %}</p>
+  </div>
+</div>
+
+{% if page.paginator.count %}
+<div class="table-card">
+  <div class="table-wrap">
+    <table class="stack">
+      <thead>
+        <tr><th>Receipt</th><th>Type</th><th class="num">Total</th><th>ZIMRA</th><th>Date</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for receipt in page %}
+        <tr>
+          <td class="lead" data-label="Receipt">
+            <a class="link mono" href="{% url 'fiscguy_web:receipt' receipt.pk %}">{{ receipt.receipt_number|default:"Pending" }}</a>
+          </td>
+          <td data-label="Type">{{ receipt.get_receipt_type_display }}</td>
+          <td class="num" data-label="Total">{{ receipt.total_amount }} {{ receipt.currency }}</td>
+          <td data-label="ZIMRA">
+            {% if receipt.submitted %}<span class="chip chip-ok"><span class="dot"></span>Submitted</span>{% else %}<span class="chip chip-warn"><span class="dot"></span>Not submitted</span>{% endif %}
+          </td>
+          <td data-label="Date">{{ receipt.created_at|date:"j M Y, H:i" }}</td>
+          <td class="end" data-label=""><a class="btn btn-quiet btn-sm" href="{% url 'fiscguy_web:receipt' receipt.pk %}">View<svg class="i"><use href="#i-next"/></svg></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+<div class="pager">
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <div class="actions">
+    {% if page.has_previous %}<a class="btn btn-quiet btn-sm" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn-quiet btn-sm" href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="card empty">
+  <div class="glyph"><svg class="i"><use href="#i-receipt"/></svg></div>
+  <h2>No receipts yet</h2>
+  <p>Receipts issued through this device will show up here once they are created.</p>
+</div>
+{% endif %}
 {% endblock %}

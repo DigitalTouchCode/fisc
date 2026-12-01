@@ -1,9 +1,12 @@
+from datetime import datetime, timezone as dt_timezone
+
 from django.contrib import messages
 from django.contrib.auth import authenticate
 from django.core.paginator import Paginator
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from loguru import logger
@@ -49,12 +52,37 @@ def get_device_or_404(request, pk):
     return device
 
 
+EXPIRY_WARN_DAYS = 30
+
+
+def certificate_expiry(certificate):
+    """Days left on a described certificate and a tone (ok, warn, bad) for the pages."""
+    raw = (certificate or {}).get("valid_till")
+    if not raw:
+        return None
+    try:
+        expires = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=dt_timezone.utc)
+    days = (expires - timezone.now()).days
+    tone = "bad" if days < 0 else "warn" if days <= EXPIRY_WARN_DAYS else "ok"
+    pct = max(0, min(100, round(days / 365 * 100)))
+    return {"date": expires.date(), "days": days, "tone": tone, "pct": pct}
+
+
 def device_summary(device):
     cert = Certs.objects.filter(device=device).first()
+    certificate = describe_certificate(cert.certificate) if cert else None
+    expiry = certificate_expiry(certificate)
+    day = FiscalDay.objects.filter(device=device).order_by("-day_no").first()
     return {
         "device": device,
-        "certificate": describe_certificate(cert.certificate) if cert else None,
-        "day": FiscalDay.objects.filter(device=device).order_by("-day_no").first(),
+        "certificate": certificate,
+        "expiry": expiry,
+        "day": day,
+        "attention": expiry is None or expiry["tone"] != "ok" or bool(day and day.close_state == "close_failed"),
     }
 
 
@@ -63,7 +91,21 @@ class DashboardView(FiscguyWebMixin, View):
 
     def get(self, request):
         devices = [device_summary(d) for d in conf.device_queryset(request).order_by("device_id")]
-        return render(request, "fiscguy/dashboard.html", {"devices": devices})
+        production = sum(1 for row in devices if row["device"].production)
+        tones = [row["expiry"]["tone"] for row in devices if row["expiry"]]
+        stats = {
+            "total": len(devices),
+            "production": production,
+            "test": len(devices) - production,
+            "open_days": sum(1 for row in devices if row["day"] and row["day"].close_state == "open"),
+            "expired": tones.count("bad"),
+            "expiring": tones.count("bad") + tones.count("warn"),
+        }
+        return render(
+            request,
+            "fiscguy/dashboard.html",
+            {"devices": devices, "stats": stats, "can_manage": conf.access_allowed(request, "manage_device")},
+        )
 
 
 class DeviceDetailView(FiscguyWebMixin, View):
@@ -334,4 +376,7 @@ class AuditLogView(FiscguyWebMixin, View):
 
     def get(self, request):
         page = Paginator(AuditLog.objects.all(), 50).get_page(request.GET.get("page"))
+        for entry in page:
+            entry.failed = entry.action.endswith("_failed")
+            entry.label = entry.action.replace("_", " ").capitalize()
         return render(request, "fiscguy/audit.html", {"page": page})

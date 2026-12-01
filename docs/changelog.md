@@ -3,6 +3,20 @@
 All notable changes to Fiscguy are documented in this file.  
 Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-01
+
+### Changed
+- Redesigned web UI to match the DigitalTouch POS and admin: floating sidebar (bottom tabs on phones),
+  searchable device cards with certificate expiry meters, a fiscal day panel with live status, receipts laid out
+  as a receipt, confirm dialogs, toast messages, light/dark switch, SF Pro type throughout and the new FiscGuy logo.
+  Still no inline scripts or styles, so the existing CSP is unchanged.
+- Dashboard and audit views pass extra values to templates (`stats`, `expiry`, `attention`, `can_manage`,
+  `entry.label`, `entry.failed`).
+
+### Upgrading
+- Run `collectstatic` to pick up the new CSS, JS and logo files.
+- Projects that override `fiscguy/base.html` should keep the `title`, `section` and `content` blocks.
+
 ## [0.2.0] - 2026-10-22
 
 ### Added

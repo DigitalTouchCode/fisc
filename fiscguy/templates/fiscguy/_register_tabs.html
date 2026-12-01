@@ -1,0 +1,4 @@
+<nav class="seg" aria-label="Registration method">
+  <a href="{% url 'fiscguy_web:register' %}"{% if active == "key" %} aria-current="page"{% endif %}>Activation key</a>
+  <a href="{% url 'fiscguy_web:register-manual' %}"{% if active == "cert" %} aria-current="page"{% endif %}>Upload certificate</a>
+</nav>
