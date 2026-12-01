@@ -35,6 +35,6 @@ qrcode==8.2
 referencing==0.37.0
 requests==2.33.0
 rpds-py==0.30.0
-sqlparse==0.5.5
+sqlparse==0.6.0
 uritemplate==4.2.0
 urllib3==2.6.3
