@@ -19,7 +19,7 @@ loguru==0.7.3
 mypy_extensions==1.1.0
 packaging==26.0
 pathspec==1.0.4
-pillow==12.2.0
+pillow==13.0.0
 platformdirs==4.9.4
 pluggy==1.6.0
 pycparser==3.0
