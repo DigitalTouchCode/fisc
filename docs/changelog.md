@@ -6,7 +6,7 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic V
 ## [2.0.0] - 2026-12-01
 
 ### Changed
-- Redesigned web UI to match the DigitalTouch POS and admin: floating sidebar (bottom tabs on phones),
+- Redesigned web UI: floating sidebar (bottom tabs on phones),
   searchable device cards with certificate expiry meters, a fiscal day panel with live status, receipts laid out
   as a receipt, confirm dialogs, toast messages, light/dark switch, SF Pro type throughout and the new FiscGuy logo.
   Still no inline scripts or styles, so the existing CSP is unchanged.
