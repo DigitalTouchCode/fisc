@@ -11,7 +11,6 @@ A Django app for talking to ZIMRA's FDMS (Fiscal Device Management System) as a 
 
 It ships a REST API built on Django REST Framework, a set of service classes you can call from Python, and an optional server-rendered web UI for device and receipt administration.
 
-FiscGuy works online only. Every receipt is submitted to FDMS at the time it is created. There is no offline queue.
 
 ## What is in the package
 
